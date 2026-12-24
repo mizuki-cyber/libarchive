@@ -1216,6 +1216,10 @@ is_u8_zstring_latin1(const char *in)
 	unsigned int c;
 	while (*in) {
 		c = *in++;
+		/* Control characters are not valid in XML text,
+		 * so names containing them go base64 as well. */
+		if (c < 0x20)
+			return (0);
 		if (c < 0x80) continue;
 		/*
 		 * Filter out non-continuation, any continuation of 2-3
