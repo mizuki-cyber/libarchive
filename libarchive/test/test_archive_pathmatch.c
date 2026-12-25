@@ -167,6 +167,14 @@ DEFINE_TEST(test_archive_pathmatch)
 	assertEqualInt(1, archive_pathmatch("abc[!fgijkl]", "abch", 0));
 	assertEqualInt(0, archive_pathmatch("abc[!fghijkl]", "abch", 0));
 
+	/* Ranges are compared as unsigned bytes, so a range can
+	 * extend past 0x7f even where char is signed. */
+	assertEqualInt(1, archive_pathmatch("abc[a-\xff]", "abcb", 0));
+	assertEqualInt(1, archive_pathmatch("abc[a-\xff]", "abc\xc3", 0));
+	assertEqualInt(0, archive_pathmatch("abc[a-\xff]", "abcZ", 0));
+	assertEqualInt(0, archive_pathmatch("abc[!a-\xff]", "abcb", 0));
+	assertEqualInt(1, archive_pathmatch("abc[!a-\xff]", "abcZ", 0));
+
 	/* Backslash quotes next character. */
 	assertEqualInt(0, archive_pathmatch("abc\\[def]", "abc\\d", 0));
 	assertEqualInt(1, archive_pathmatch("abc\\[def]", "abc[def]", 0));
