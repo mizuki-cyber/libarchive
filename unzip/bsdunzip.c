@@ -342,6 +342,25 @@ accept_pathname(const char *pathname)
 	return (1);
 }
 
+/*
+ * As accept_pathname(), but for an entry: match on the name as
+ * extraction sees it, with any trailing slash and -L conversion
+ * applied.
+ */
+static int
+accept_entry(struct archive_entry *e)
+{
+	char *pathname;
+	int accepted;
+
+	if (STAILQ_EMPTY(&include) && STAILQ_EMPTY(&exclude))
+		return (1);
+	pathname = pathdup(archive_entry_pathname(e));
+	accepted = pathname != NULL && accept_pathname(pathname);
+	free(pathname);
+	return (accepted);
+}
+
 /* System call to create a directory. */
 static int
 system_mkdir(const char *pathname, int mode)
@@ -1127,6 +1146,11 @@ unzip(const char *fn)
 		if (ret == ARCHIVE_EOF)
 			break;
 		ac(ret);
+		if ((t_opt || v_opt || (zipinfo_mode && Z1_opt)) &&
+		    !accept_entry(e)) {
+			ac(archive_read_data_skip(a));
+			continue;
+		}
 		if (!zipinfo_mode) {
 			if (t_opt)
 				error_count += test(a, e);
